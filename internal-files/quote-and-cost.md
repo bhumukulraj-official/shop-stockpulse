@@ -28,8 +28,13 @@ Quote line items on the studio API use rupees.
 Amazon/Flipkart inventory sync, multiple warehouses, purchase accounting, hardware supply. Also excluded: native mobile apps, enterprise multi-tenancy unless explicitly scoped, data migration, 24/7 support, custom hardware, penetration-test certification and full legal/tax compliance certification.
 
 ## Still open before a quote is sent
-- Tax inclusive or exclusive
-- Revisions included
-- Whether a contract signature is required
-- Quote valid-until date
-- Warranty, support, cancellation and IP terms
+
+| Item | Owner | Status | Due gate / build impact |
+|---|---|---|---|
+| ST-01 SKU/barcode format/symbology/uniqueness/unknown-code handling | Client warehouse operator | Open — blocker | M1; blocks catalog/scanning |
+| ST-02 movement reasons/references/correction/reversal/adjuster rights | Client warehouse operator | Open — blocker | M1; blocks movements |
+| ST-03 negative-stock rule/quantity precision/concurrent movements | Client warehouse operator + Studio lead | Open — blocker | M1; blocks stock integrity |
+| ST-04 reorder threshold semantics/units/restock reset | Client warehouse operator | Open — blocker | M1; blocks reorder |
+| ST-05 notification channel/provider/template/destination/consent/dedup | Client warehouse operator + provider | Open — blocker | M1; blocks alerts |
+| ST-06 scanner focus/terminator/manual fallback/fixtures/acceptance signatory | Client warehouse operator | Open — blocker | M2/M3; blocks acceptance |
+| ST-07 tax inclusive/exclusive, revisions, contract signature, quote validity, warranty, support, cancellation and IP | Studio lead + Client owner | Open — commercial gate | Blocks quote/contract |

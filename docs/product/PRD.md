@@ -1,38 +1,48 @@
 # Product requirements — StockPulse
 
-Status: approved for build. Budget envelope: ₹31,000.
+Status: proposed for client confirmation. Budget envelope: ₹31,000. BRD, per-feature behavior and open decisions: `PILOT_SPEC.md`.
 
-## Business problem
-Small sellers stockout on Amazon/Flipkart. The original business claims are supplied assumptions, not independently validated market statistics.
+## Business need and payer
+
+Small warehouses track stock in spreadsheets and discover low inventory after a stockout. The buyer is one warehouse operator; the buyer pays the studio **₹31,000** and pays notification-provider, hosting and message fees directly. Today the operator types SKU/barcode into a sheet, adjusts quantities and checks reorder levels manually. The job is to maintain up to 500 SKUs, accept keyboard-scanner barcode input, record atomic stock in/out with an immutable movement log, show a reorder list and send one low-stock notification channel. The buyer can show current stock, an auditable movement trail and a timely reorder list.
 
 ## Users and intended result
-- **Business owner/operator:** Amazon Seller / Retailer; approves settings, outputs and exceptions.
-- **End user/data subject:** the customer, member, applicant, signer or other affected person where the workflow requires one. Exact permissions and consent are confirmed at kickoff; no public signup by default.
+
+- **Warehouse operator:** the only human role. Manages SKUs, scans barcodes, records stock in/out/corrections, configures reorder thresholds and notification destination.
+- **Worker/service:** computes stock projections/reorder list and sends approved low-stock notifications; cannot create movements, change SKUs/thresholds or correct the log.
+- **Notification recipient:** receives the approved alert only; no app access.
+- **Anonymous/public:** no access. See `PILOT_SPEC.md` for the permission matrix.
 
 ## Pilot functional requirements
-1. **F1:** Maintain up to 500 SKUs in one warehouse.
-2. **F2:** Scan supported barcode through keyboard scanner.
-3. **F3:** Record stock in/out with immutable movement log.
-4. **F4:** Show reorder list and one opt-in low-stock notification channel.
+
+1. **F1:** Maintain up to 500 SKUs with unique SKU/barcode, units and reorder thresholds.
+2. **F2:** Scan supported barcodes through keyboard-wedge input with approved focus/terminator and unknown-code handling.
+3. **F3:** Record atomic stock in/out with positive quantities, before/after values and an immutable movement log; corrections are linked new entries.
+4. **F4:** Show a reorder list and send one idempotent low-stock notification per SKU/threshold episode with provider status.
 
 ## Main user journey
-The operator configures the approved inputs and provider sandbox → submits one eligible case → reviews the primary result → approves any external action → confirms the result/history. Human fallback remains available if an integration or model fails.
+
+The operator creates SKUs and scans a barcode. A validated in/out movement commits atomically with the stock projection and immutable log. Threshold evaluation updates the reorder list and sends one alert when the approved episode triggers. Corrections are new entries, provider status never changes stock and duplicate alerts are prevented.
 
 Domain lifecycle proposal: `recorded → validated → committed → low_stock_alerted`.
 
 ## Acceptance and success evidence
-- Demonstrate F1–F4 using client-approved synthetic fixtures and retain sanitized evidence in the handover checklist.
-- Validate one normal case, one invalid input, one permission failure and one provider failure before go-live. See TESTING_STRATEGY.md for feature-specific checks.
-- No unsupported claims of accuracy, legal/tax compliance, saved costs, revenue uplift or production performance. Agree numeric targets using a real representative pilot dataset before acceptance.
-- For asynchronous actions, show queued/failed/retry state rather than an incorrect success message. No silent data loss or duplicate external action on a retried input.
+
+- Demonstrate F1–F4 using the pass/fail cases in `../engineering/TESTING_STRATEGY.md`; retain sanitized evidence in the handover checklist.
+- Prove the 500-SKU boundary, scanner behavior, concurrent in/out atomicity, negative-stock rule, immutable corrections and threshold/alert deduplication.
+- Prove worker/anonymous cannot create movements or change thresholds and committed log rows cannot be edited/deleted.
+- No Amazon/Flipkart sync, multiple warehouses, purchase accounting or hardware supply claim. Agree numeric targets using representative SKUs/movements before acceptance.
 
 ## Dependencies and launch constraints
-- Stock changes need atomic updates.
-- Prevent negative stock unless approved.
-- Alerts need deduplication.
+
+- The client supplies barcode/SKU format, movement reasons/corrections, negative-stock rule, reorder threshold, notification provider/deduplication and scanner behavior (`PILOT_SPEC.md` §3).
+- One warehouse, one operator, up to 500 SKUs, keyboard-wedge scanner input, one notification channel/template and one production environment.
+- No Amazon/Flipkart inventory sync, multiple warehouses, purchase accounting or hardware supply.
 
 ## Non-functional baseline
-Use HTTPS, server-side secrets, least-privileged operator access, input limits and audit trails for important writes. UI must expose empty/loading/error states, keyboard-accessible controls and mobile-readable primary screens where a web UI is included. Baseline workload is one business and the explicit limits above, not an unlimited multi-tenant SaaS. Availability, response-time and recovery SLAs are not sold at this price.
+
+Use HTTPS, server-side secrets, least-privileged operator access, transactional stock/movement writes, input limits and audit trails for important writes. UI must expose empty/loading/error states, keyboard-accessible controls and mobile-readable scanner/stock screens. Baseline workload is one warehouse/500 SKUs, not an inventory network. Availability, response-time and recovery SLAs are not sold at this price.
 
 ## Decisions required before build
-Confirm actual client, user roles, permission matrix, sample inputs, provider eligibility, allowed data processing region, consent/retention policy, expected volume and acceptance signatory. Confirm whether original claims deferred by SCOPE.md need a separately priced phase.
+
+See `PILOT_SPEC.md` §3. ST-01 through ST-06 are unresolved build/acceptance blockers; ST-07 is a commercial gate.

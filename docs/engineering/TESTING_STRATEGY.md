@@ -1,33 +1,36 @@
 # Testing and acceptance — StockPulse
 
-Proposed plan; **no tests have been executed and no acceptance passed**.
+Status: **cases defined; execution not yet recorded**. Use synthetic SKUs/barcodes, concurrent movement fixtures and notification test mode. Every case needs fixture, environment, provider mode, result, timestamp, reviewer and sanitized evidence.
 
-## Feature traceability
-| Test / requirement | Scenario | Expected evidence |
-|---|---|---|
-| AT-01 / F1 | Maintain up to 500 SKUs in one warehouse | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
-| AT-02 / F2 | Scan supported barcode through keyboard scanner | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
-| AT-03 / F3 | Record stock in/out with immutable movement log | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
-| AT-04 / F4 | Show reorder list and one opt-in low-stock notification channel | Approved fixture exercises the workflow; operator verifies persisted result or exported artifact, correct permission and a clear error for invalid input. |
+## Feature acceptance cases
 
-## Domain-specific review
-- Verify the exact sequence `recorded → validated → committed → low_stock_alerted` on approved fixtures, including a rejected/failed branch; record actual transition guards in implementation tests.
-- Validate the entity relationships in ARCHITECTURE.md: deleting or editing one sku cannot corrupt related movement records; archived records follow the agreed retention policy.
-- Review each product-specific constraint below with a named business owner, not only a developer:
-- Stock changes need atomic updates.
-- Prevent negative stock unless approved.
-- Alerts need deduplication.
+| ID | Feature | Pass case | Fail case |
+|---|---|---|---|
+| ST-F1-P / ST-F1-F | SKU catalog | **Pass:** the operator creates a valid SKU/barcode/threshold and sees the stock projection; the 500-SKU limit holds. | **Fail:** duplicate SKU/barcode, the 501st active SKU or invalid threshold leaves the catalog unchanged; worker/anonymous cannot edit; cross-warehouse access is denied. |
+| ST-F2-P / ST-F2-F | Keyboard scanner | **Pass:** a configured keyboard-wedge scan matches the correct SKU and opens the movement form with the approved terminator behavior. | **Fail:** unknown/ambiguous barcode shows no-match and creates no movement; worker/anonymous cannot scan into a movement; cross-warehouse SKUs are denied. |
+| ST-F3-P / ST-F3-F | Atomic movements/log | **Pass:** valid in/out commits atomically with before/after quantities and an immutable movement record. | **Fail:** invalid quantity/reason, disallowed negative stock or stale version leaves stock unchanged; committed rows cannot be edited/deleted; corrections are linked new entries; worker/anonymous cannot create/alter. |
+| ST-F4-P / ST-F4-F | Reorder/low-stock alert | **Pass:** a SKU at/below threshold appears on the reorder list and one approved notification is sent with provider status. | **Fail:** no low-stock SKU is a true empty list/no alert; provider failure leaves failed/retryable state; duplicate threshold crossings/retries create no duplicate alert; worker cannot change thresholds/destination; cross-warehouse access is denied. |
 
-## Automated checks before release
-- Unit: validation boundaries, state guards, deterministic totals/rules and timezone-sensitive dates. Financial units must survive save/read/export without a 100x error.
-- Integration: DB constraints, provider sandbox request/response mapping, denied OAuth scope, timeout/rate limit and expired credentials. No mock-only “production ready” claim.
-- Retry/concurrency: resend one input/event twice, crash after persistence and retry, then prove no duplicate irreversible action. Test concurrent requests to a scarce slot/stock/ticket when applicable.
-- Access control: anonymous user denied on private routes; user A cannot read/update user B objects; operator access cannot disclose secrets. Worker-only configuration permissions tested instead of irrelevant signup tests.
-- Abuse: oversize/malformed upload, injected HTML/script, prompt injection for AI paths, invalid webhook signature and unsafe URLs where those surfaces exist.
-- End-to-end: approved fixture through F1–F4 to final visible artifact/history; UI loading/empty/error/retry states and keyboard/mobile checks where UI exists.
+## Concurrency, correction and alert checks
 
-## Operational acceptance
-Deploy staging, run smoke test, restore backup into isolated storage/database and verify one representative record/artifact. Validate error notifications without posting private data. Record tested provider sandbox versus production clearly, with consent for any production test transaction.
+- Verify every transition in `PILOT_SPEC.md` §"State and action rules", including correction/reversal, restock reset and provider failure.
+- Run concurrent in/out movements on the same SKU and confirm no lost update and correct before/after values.
+- Test negative-stock boundary, quantity precision, threshold equality, repeated crossings and restock reset.
+- Replay alert requests and provider callbacks; confirm one alert per SKU/threshold episode.
+
+## Security and operational checks
+
+- Anonymous/cross-warehouse users cannot read SKUs, stock, movements or alerts; worker cannot create movements or change thresholds.
+- Movement logs are immutable and attributable; provider secrets and recipient data are absent from logs/public pages.
+- Staging smoke, backup restore and one representative SKU/scan/movement/reorder/alert verification are recorded before M3.
 
 ## Release gate / evidence register
-No unresolved critical/high security or data-loss defects; business owner approves F1–F4 and exclusions. Record test ID, fixture, environment, result, timestamp, sanitized screenshot/log and reviewer in the actual handover. All current results are **NOT RUN**. Numeric load/accuracy targets require agreed representative samples; no benchmark is invented here.
+
+No unresolved critical/high security, cross-warehouse access, stock-integrity, immutable-log or duplicate-alert defect is accepted. The warehouse operator approves F1–F4, barcode/movement/negative-stock/threshold/notification rules and exclusions. All current results are **NOT RUN**.
+
+| Evidence item | Required record |
+|---|---|
+| Test execution | Test ID, fixture ID, environment, provider mode, result, timestamp and reviewer |
+| Stock evidence | SKU/movement/reason, before/after quantities and concurrency/correction result |
+| Reorder/alert evidence | Threshold episode/rule, idempotency key and provider status |
+| Handover | Accepted limitations, retention owner and client signatory |
