@@ -23,8 +23,8 @@ Scan barcode -> stock in/out, low-stock WhatsApp alert.
 - **F4:** Show reorder list and one opt-in low-stock notification channel.
 
 ## Budget the request would carry
-- Proposed: ₹20,000
-- Same amount in paise for `POST /requests`: 2000000
+- Proposed: ₹31,000
+- Same amount in paise for `POST /requests`: 3100000
 - Currency: INR
 - Flexible: no, until a client negotiates
 - Deadline: not set

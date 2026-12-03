@@ -1,6 +1,6 @@
 # Product requirements — StockPulse
 
-Status: approved for build. Budget envelope: ₹20,000.
+Status: approved for build. Budget envelope: ₹31,000.
 
 ## Business problem
 Small sellers stockout on Amazon/Flipkart. The original business claims are supplied assumptions, not independently validated market statistics.
